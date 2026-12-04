@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kuyu Kroki Hazırlama</title>
+<style>
+/*
+VOICE: sakin, teknik; bir harita mühendisinin masası.
+IDEA: solda ölçü defteri (form), sağda masada duran A4 kroki kağıdı.
+PICTURE: canlı A4 önizleme; yazdırınca birebir PDF olur.
+COLOUR and TYPE: kobalt başlık şeridi, beyaz paneller; kağıt her zaman beyaz.
+LAYOUT: geniş ekranda iki sütun, dar ekranda form üstte önizleme altta.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#0c1020);--panel:light-dark(#fff,#151a2e);--ink:light-dark(#121826,#e8ebf5);--mut:light-dark(#5b6478,#9aa3b8);--line:light-dark(#d5dbe8,#2a3150);--acc:#1240e0;--in:light-dark(#f6f8fc,#0f1426);--warn:light-dark(#9a4a00,#ffb35c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+header.bar{background:var(--acc);color:#fff;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px max(2vw,12px)}
+header.bar h1{font-size:19px;margin:0 8px 0 0;font-weight:650;letter-spacing:.2px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer;min-height:40px}
+.tabs button[aria-selected=true]{background:#fff;color:var(--acc);font-weight:650}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.acts button,.acts label{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer;min-height:40px;display:inline-flex;align-items:center}
+.acts .pri{background:#fff;color:var(--acc);font-weight:650}
+.wrap{display:grid;grid-template-columns:minmax(0,470px) minmax(0,1fr);gap:0;min-height:calc(100vh - 60px)}
+.form{background:var(--panel);border-right:1px solid var(--line);padding:14px 16px 40px;overflow:auto;max-height:calc(100vh - 60px);position:sticky;top:0}
+.preview{padding:18px;overflow:auto;max-height:calc(100vh - 60px)}
+@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}.form,.preview{max-height:none;position:static}.form{border-right:0;border-bottom:1px solid var(--line)}}
+fieldset{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:10px 12px 12px}
+legend{font-weight:650;padding:0 6px;font-size:14px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:6px 0}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--mut)}
+input,select{font:16px/1.2 inherit;font-family:inherit;color:var(--ink);background:var(--in);border:1px solid var(--line);border-radius:7px;padding:8px 9px;min-height:40px;width:100%}
+input::placeholder{color:#2e7d4f;font-style:italic;opacity:.9}
+@media (prefers-color-scheme:dark){input::placeholder{color:#7fd6a2}}
+:root[data-theme=dark] input::placeholder{color:#7fd6a2}:root[data-theme=light] input::placeholder{color:#2e7d4f}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.cg{width:100%;border-collapse:collapse;margin-top:4px}
+.cg th{font-size:12px;color:var(--mut);font-weight:600;text-align:left;padding:2px 4px}
+.cg td{padding:3px 3px}.cg td:first-child{font-size:12.5px;font-weight:600;white-space:nowrap;padding-right:6px;color:var(--mut)}
+.cg input{padding:7px 7px;font-size:15px}
+@media(max-width:480px){.cg input{font-size:14px;padding:6px 3px}.cg td{padding:2px 1px}}
+.hint{font-size:12.5px;color:var(--mut);margin:4px 0 0}
+.warn{color:var(--warn);font-size:13px;margin:6px 0 0}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0;cursor:pointer}
+.chk input{width:20px;height:20px;min-height:0}
+.alt{border:1px solid var(--line);border-left:4px solid #6aa7c9;border-radius:9px;padding:8px 10px;margin:8px 0}
+.alt .hd{display:flex;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:6px 0}
+.seg button{border:0;background:var(--in);color:var(--ink);padding:7px 10px;font:inherit;font-size:13px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.btn{border:1px solid var(--line);background:var(--in);color:var(--ink);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer;min-height:40px}
+.btn.add{border-style:dashed;width:100%}
+.del{border:0;background:transparent;color:#c0392b;font-size:22px;line-height:1;cursor:pointer;min-width:40px;min-height:40px}
+.res{font-size:13px;width:100%;border-collapse:collapse}
+.res td,.res th{padding:4px 5px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.res td:first-child,.res th:first-child{text-align:left;white-space:normal}
+.small{font-size:12px;color:var(--mut)}
+.zoombar{display:flex;gap:6px;align-items:center;justify-content:center;margin:0 0 8px;font-size:13px;color:var(--mut)}
+.zoombar button{min-height:34px;padding:4px 10px}
+
+/* ---------- A4 kağıt ---------- */
+#pages{display:flex;flex-direction:column;align-items:center;gap:18px;transform-origin:top center}
+.page{width:210mm;height:297mm;background:#fff;color:#000;box-shadow:0 2px 14px rgba(0,0,0,.18);position:relative;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact;display:flex;flex-direction:column}
+.page svg text{font-family:Arial,Helvetica,"Liberation Sans",sans-serif}
+/* check shot */
+.cs{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;padding:14mm 12mm 10mm}
+.cs .ttl{color:#d0211c;text-align:center;font-size:17pt;margin:6mm 0 0}
+.cs .fig{flex:1;min-height:0;display:flex;justify-content:center}
+.cs .fig svg{width:100%;height:100%}
+.cs .tcap{color:#d0211c;text-align:center;font-size:14pt;margin:3mm 0 0;line-height:1.1}
+.cs table{width:100%;border-collapse:collapse;font-size:13.5pt;border:1.6px solid #000}
+.cs th,.cs td{border:1.2px solid #000;padding:.6mm 2.2mm;font-weight:400;line-height:1.15}
+.cs th{text-align:center}
+.cs td{text-align:right}
+.cs td.nm{text-align:right}
+/* kaydırma */
+.kd{font-family:Arial,Helvetica,"Liberation Sans",sans-serif;padding:16mm 16mm 10mm}
+.kd .ttl{text-align:center;font-size:25pt;color:#222;margin:0;font-weight:400;letter-spacing:.2px}
+.kd .info{font-size:14pt;color:#222;margin:9mm 0 0 0;line-height:1.55}
+.kd .fig{flex:1;min-height:0}
+.kd .fig svg{width:100%;height:100%}
+.kd .tcap{font-size:12.5pt;color:#222;margin:3mm 0 1.5mm 1mm}
+.kd table{width:94%;border-collapse:collapse;border:1px solid #888;font-size:12.5pt}
+.kd th{font-weight:400;color:#222;padding:2.2mm 2mm 1.6mm;border-bottom:1px solid #888;border-left:1px solid #888}
+.kd td{text-align:center;color:#d0211c;padding:0 2mm;line-height:1.08;border-left:1px solid #888}
+.kd td:first-child,.kd th:first-child{color:#222;border-left:0}
+.kd tbody tr:first-child td{padding-top:1.6mm}.kd tbody tr:last-child td{padding-bottom:5mm}
+.sign{display:flex;justify-content:space-around;margin-top:5mm;font-size:11pt;text-align:center}
+.sign div{min-width:55mm}.sign .ln{border-top:1px solid #000;margin-top:13mm;padding-top:1mm}
+/* uydu */
+.sat{font-family:Arial,Helvetica,sans-serif;padding:13mm 10mm 8mm}
+.sat .ttl{text-align:center;font-size:18pt;color:#222;margin:0 0 4mm}
+.map{position:relative;width:190mm;height:185mm;overflow:hidden;background:#5c6b5a;margin:0 auto}
+.map img{position:absolute;display:block;max-width:none;user-select:none}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.map .att{position:absolute;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:7pt;padding:.5mm 1.5mm}
+.map .off{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12pt;text-align:center;padding:10mm}
+.sat table{width:190mm;margin:4mm auto 0;border-collapse:collapse;font-size:11pt}
+.sat th,.sat td{border:1px solid #999;padding:1mm 2mm;text-align:right}.sat th{background:#f0f0f0;text-align:center}
+.sat td:first-child{text-align:left}
+.sat .nt{width:190mm;margin:2mm auto 0;font-size:8.5pt;color:#555}
+
+@page{size:A4 portrait;margin:0}
+@media print{
+  html,body{background:#fff}
+  header.bar,.form,.noprint{display:none!important}
+  .wrap{display:block}
+  .preview{padding:0;overflow:visible;max-height:none}
+  #pages{transform:none!important;gap:0;display:block;zoom:1!important}
+  .page{box-shadow:none;break-after:page;page-break-after:always;margin:0}
+  .page:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Kuyu Kroki Hazırlama</h1>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-cs" aria-selected="true" data-tab="cs">Check Shot Ölçü Krokisi</button>
+    <button role="tab" id="tab-kd" aria-selected="false" data-tab="kd">Kaydırma Krokisi</button>
+  </div>
+  <div class="acts">
+    <button class="pri" id="btnPrint" title="Yazdır penceresinde 'PDF olarak kaydet' seçin">PDF / Yazdır</button>
+    <button id="btnKml" title="Google Earth için KML dosyası">KML (Google Earth)</button>
+    <button id="btnSave">Projeyi kaydet</button>
+    <label for="fileOpen">Proje aç<input type="file" id="fileOpen" accept=".json,application/json" hidden></label>
+  </div>
+</header>
+<div class="wrap">
+  <section class="form" id="form" aria-label="Veri girişi"></section>
+  <section class="preview" id="preview" aria-label="A4 önizleme">
+    <div class="zoombar noprint"><span>Önizleme</span><button class="btn" id="zOut" aria-label="Küçült">−</button><button class="btn" id="zFit">Sığdır</button><button class="btn" id="zIn" aria-label="Büyüt">+</button></div>
+    <div id="pages"></div>
+  </section>
+</div>
+
+<script id="geo">
+/* ===== Jeodezik hesaplar: WGS84 UTM (Krüger serileri, 4. derece), Vincenty ters problem ===== */
+var GEO=(function(){
+  var a=6378137,f=1/298.257223563,n=f/(2-f),k0=0.9996,D=Math.PI/180;
+  var A=a/(1+n)*(1+n*n/4+Math.pow(n,4)/64);
+  var n2=n*n,n3=n2*n,n4=n3*n;
+  var al=[0,n/2-2*n2/3+5*n3/16+41*n4/180,13*n2/48-3*n3/5+557*n4/1440,61*n3/240-103*n4/140,49561*n4/161280];
+  var be=[0,n/2-2*n2/3+37*n3/96-n4/360,n2/48+n3/15-437*n4/1440,17*n3/480-37*n4/840,4397*n4/161280];
+  var de=[0,2*n-2*n2/3-2*n3+116*n4/45,7*n2/3-8*n3/5-227*n4/45,56*n3/15-136*n4/35,4279*n4/630];
+  function utmInv(E,N,cm){
+    var xi=N/(k0*A),eta=(E-500000)/(k0*A),xp=xi,ep=eta,j;
+    for(j=1;j<=4;j++){xp-=be[j]*Math.sin(2*j*xi)*Math.cosh(2*j*eta);ep-=be[j]*Math.cos(2*j*xi)*Math.sinh(2*j*eta);}
+    var chi=Math.asin(Math.sin(xp)/Math.cosh(ep)),phi=chi;
+    for(j=1;j<=4;j++)phi+=de[j]*Math.sin(2*j*chi);
+    return {lat:phi/D,lon:cm+Math.atan2(Math.sinh(ep),Math.cos(xp))/D};
+  }
+  function utmFwd(lat,lon,cm){
+    var phi=lat*D,dl=(lon-cm)*D,c=2*Math.sqrt(n)/(1+n);
+    var t=Math.sinh(Math.atanh(Math.sin(phi))-c*Math.atanh(c*Math.sin(phi)));
+    var xp=Math.atan2(t,Math.cos(dl)),ep=Math.atanh(Math.sin(dl)/Math.sqrt(1+t*t));
+    var E=ep,N=xp,s=1,tau=0,j;
+    for(j=1;j<=4;j++){E+=al[j]*Math.cos(2*j*xp)*Math.sinh(2*j*ep);N+=al[j]*Math.sin(2*j*xp)*Math.cosh(2*j*ep);
+      s+=2*j*al[j]*Math.cos(2*j*xp)*Math.cosh(2*j*ep);tau+=2*j*al[j]*Math.sin(2*j*xp)*Math.sinh(2*j*ep);}
+    var k=k0*A/a*Math.sqrt((1+Math.pow((1-n)/(1+n)*Math.tan(phi),2))*(s*s+tau*tau)/(t*t+Math.pow(Math.cos(dl),2)));
+    var g=Math.atan2(tau*Math.sqrt(1+t*t)+s*t*Math.tan(dl),s*Math.sqrt(1+t*t)-tau*t*Math.tan(dl));
+    return {E:500000+k0*A*E,N:k0*A*N,k:k,gamma:g/D};
+  }
+  /* Vincenty ters problem: elipsoid üzerindeki jeodezik mesafe ve ileri azimut */
+  function vinc(l1,o1,l2,o2){
+    var b=a*(1-f),L=(o2-o1)*D,U1=Math.atan((1-f)*Math.tan(l1*D)),U2=Math.atan((1-f)*Math.tan(l2*D));
+    var sU1=Math.sin(U1),cU1=Math.cos(U1),sU2=Math.sin(U2),cU2=Math.cos(U2);
+    var lam=L,lp,it=0,sS,cS,sig,cA2,c2m,sl,cl;
+    do{sl=Math.sin(lam);cl=Math.cos(lam);
+      sS=Math.sqrt(Math.pow(cU2*sl,2)+Math.pow(cU1*sU2-sU1*cU2*cl,2));
+      if(sS===0)return {s:0,az:0};
+      cS=sU1*sU2+cU1*cU2*cl;sig=Math.atan2(sS,cS);
+      var sA=cU1*cU2*sl/sS;cA2=1-sA*sA;c2m=cA2?cS-2*sU1*sU2/cA2:0;
+      var C=f/16*cA2*(4+f*(4-3*cA2));lp=lam;
+      lam=L+(1-C)*f*sA*(sig+C*sS*(c2m+C*cS*(-1+2*c2m*c2m)));
+    }while(Math.abs(lam-lp)>1e-12&&++it<200);
+    var u2=cA2*(a*a-b*b)/(b*b),AA=1+u2/16384*(4096+u2*(-768+u2*(320-175*u2))),B=u2/1024*(256+u2*(-128+u2*(74-47*u2)));
+    var dS=B*sS*(c2m+B/4*(cS*(-1+2*c2m*c2m)-B/6*c2m*(-3+4*sS*sS)*(-3+4*c2m*c2m)));
+    var az=Math.atan2(cU2*Math.sin(lam),cU1*sU2-sU1*cU2*Math.cos(lam))/D;
+    return {s:b*AA*(sig-dS),az:(az+360)%360};
+  }
+  var R=6371000;
+  /* p:{x:Kuzey(N), y:Doğu(E), h} — WGS84 UTM */
+  function measure(p1,p2,cm,type){
+    var dE=p2.y-p1.y,dN=p2.x-p1.x,grid=Math.hypot(dE,dN);
+    var az=Math.atan2(dE,dN)/D;if(az<0)az+=360;
+    var g1=utmInv(p1.y,p1.x,cm),g2=utmInv(p2.y,p2.x,cm),v=vinc(g1.lat,g1.lon,g2.lat,g2.lon);
+    var hs=[p1.h,p2.h].filter(isFinite),hm=hs.length?hs.reduce(function(s,x){return s+x},0)/hs.length:0;
+    var ground=v.s*(1+hm/R);
+    var gam=utmFwd(g1.lat,g1.lon,cm).gamma;
+    return {grid:grid,ell:v.s,ground:ground,azGrid:grid?az:0,azTrue:grid?((az+gam)%360+360)%360:0,gamma:gam,
+      dist:type==='grid'?grid:type==='ell'?v.s:ground};
+  }
+  /* Kutupsal: referanstan (grid veya coğrafi) açı ve seçili türde mesafe ile yeni nokta */
+  function polar(ref,azDeg,dist,h,cm,type,north){
+    var t=azDeg;
+    if(north==='true'){var g=utmInv(ref.y,ref.x,cm);t=azDeg-utmFwd(g.lat,g.lon,cm).gamma;}
+    var s=dist,p,i;
+    for(i=0;i<4;i++){
+      p={x:ref.x+s*Math.cos(t*D),y:ref.y+s*Math.sin(t*D),h:isFinite(h)?h:ref.h};
+      var m=measure(ref,p,cm,type);if(m.dist>0)s*=dist/m.dist;
+    }
+    return {x:ref.x+s*Math.cos(t*D),y:ref.y+s*Math.sin(t*D)};
+  }
+  return {utmInv:utmInv,utmFwd:utmFwd,vinc:vinc,measure:measure,polar:polar};
+})();
+if(typeof module!=='undefined')module.exports=GEO;
+</script>
+
+<script>
+{
+/* ================= Durum ================= */
+const KEY='kuyuKroki.v1';
+const XYH=['x','y','h'];
+const blankP=()=>({w:{x:'',y:'',h:''},e:{x:'',y:'',h:''}});
+const sample=()=>({
+  tab:'cs',cm:39,dist:'ground',north:'grid',
+  cs:{title:'{AD} Check Shot Ölçü Krokisi',
+    well:{name:'Davuthan-1',w:{x:'4174091.980',y:'417189.158',h:'571.31'},e:{x:'4174272.760',y:'417203.421',h:'543.17'}},
+    shot:{name:'Check Shot Çukuru',w:{x:'4174036.415',y:'417224.952',h:'570.212'},e:{x:'',y:'',h:''}},
+    dec:{xy:3,h:3,d:3,a:2},group:true,sat:false,sign:{show:true,l:'Hazırlayan',r:'Kontrol Eden',ln:'',rn:''}},
+  kd:{well:{name:'GÜLAÇAN-15',w:{x:'4140965.00',y:'419448.00',h:'554.81'},e:{x:'4141145.60',y:'419462.23',h:'528.43'}},
+    il:'ŞANLIURFA',ilce:'BOZOVA',koy:'KİLLİK VE KIRAĞLI',
+    alts:[
+      {name:'ALTERNATİF-1',mode:'xy',w:{x:'4140974.37',y:'419456.99',h:'555.17'},e:{x:'',y:'',h:''},az:'',dist:''},
+      {name:'ALTERNATİF-2',mode:'xy',w:{x:'4140998.88',y:'420042.26',h:'540.95'},e:{x:'',y:'',h:''},az:'',dist:''},
+      {name:'ALTERNATİF-3',mode:'xy',w:{x:'4141173.12',y:'420011.41',h:'545.28'},e:{x:'',y:'',h:''},az:'',dist:''},
+      {name:'ALTERNATİF-4',mode:'xy',w:{x:'4141220.00',y:'420267.81',h:'528.39'},e:{x:'',y:'',h:''},az:'',dist:''}],
+    dec:{xy:2,h:2,d:2},group:false,sat:true,north:true,showAz:false,sign:{show:false,l:'Hazırlayan',r:'Kontrol Eden',ln:'',rn:''}},
+  satZ:{cs:0,kd:0},view:0
+});
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
+if(!S||!S.cs||!S.kd)S=sample();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ================= Yardımcılar ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const up=s=>String(s??'').toLocaleUpperCase('tr-TR');
+function num(s){
+  if(s==null)return NaN;s=String(s).trim().replace(/[\s  ']/g,'');if(!s)return NaN;
+  const c=s.lastIndexOf(','),d=s.lastIndexOf('.');
+  if(c>=0&&d>=0){s=c>d?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');}
+  else if(c>=0){s=(s.split(',').length===2)?s.replace(',','.'):s.replace(/,/g,'');}
+  else if(s.split('.').length>2)s=s.replace(/\./g,'');
+  const v=Number(s);return isFinite(v)?v:NaN;
+}
+function fmt(v,dec,group){
+  if(!isFinite(v))return '';
+  let s=v.toFixed(dec);if(!group)return s;
+  const neg=s[0]==='-';if(neg)s=s.slice(1);
+  const [i,fr]=s.split('.');const g=i.replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+  return (neg?'-':'')+g+(fr!=null?'.'+fr:'');
+}
+const getP=(o,p)=>p.split('.').reduce((x,k)=>x==null?x:x[k],o);
+function setP(o,p,v){const k=p.split('.');let x=o;for(let i=0;i<k.length-1;i++)x=x[k[i]];x[k[k.length-1]]=v;}
+let _cv;function tw(t,size,bold){_cv=_cv||document.createElement('canvas').getContext('2d');_cv.font=(bold?'bold ':'')+size+'px Arial, Helvetica, sans-serif';return _cv.measureText(String(t)).width;}
+
+/* ================= Koordinat çözümü ================= */
+/* Referans (asıl kuyu) noktasının iki datumdaki farkı (ΔX,ΔY,ΔH) ile diğer noktaların eksik datumu hesaplanır. */
+function refP(p){const r={w:{},e:{}};XYH.forEach(c=>{r.w[c]=num(p.w[c]);r.e[c]=num(p.e[c]);});return r;}
+function delta(ref){const d={};XYH.forEach(c=>d[c]=ref.e[c]-ref.w[c]);return d;}
+function resolveP(p,d,pre){
+  const r={w:{},e:{},cw:{},ce:{}};
+  XYH.forEach(c=>{
+    let w=pre&&isFinite(pre[c])?pre[c]:num(p.w[c]),e=num(p.e[c]);
+    if(pre&&isFinite(pre[c]))r.cw[c]=true;
+    if(isFinite(w)&&!isFinite(e)&&isFinite(d[c])){e=w+d[c];r.ce[c]=true;}
+    else if(!isFinite(w)&&isFinite(e)&&isFinite(d[c])){w=e-d[c];r.cw[c]=true;}
+    r.w[c]=w;r.e[c]=e;
+  });
+  return r;
+}
+const okXY=p=>isFinite(p.x)&&isFinite(p.y);
+
+function computeCS(){
+  const C=S.cs,warn=[];
+  const ref=refP(C.well),d=delta(ref);
+  if(!okXY(ref.w))warn.push('Kuyu noktasının WGS84 X ve Y koordinatlarını girin.');
+  if(!okXY(ref.e))warn.push('Kuyu noktasının ED50 koordinatları boş: check shot noktasının ED50 değeri hesaplanamaz.');
+  const shot=resolveP(C.shot,d);
+  if(!okXY(shot.w))warn.push('Check shot noktasının koordinatlarını girin (WGS84 veya ED50).');
+  let m=null;
+  if(okXY(ref.w)&&okXY(shot.w))m=GEO.measure(ref.w,shot.w,S.cm,S.dist);
+  if(m&&m.grid<0.001){warn.push('İki nokta aynı.');m=null;}
+  chkConsistency(C.shot,ref,d,warn);
+  return {ref,shot,d,m,warn};
+}
+function computeKD(){
+  const K=S.kd,warn=[];
+  const ref=refP(K.well),d=delta(ref);
+  if(!okXY(ref.w))warn.push('Asıl kuyu noktasının WGS84 X ve Y koordinatlarını girin.');
+  if(!okXY(ref.e))warn.push('Asıl kuyunun ED50 koordinatları boş: alternatiflerin ED50 değerleri hesaplanamaz.');
+  const alts=K.alts.map((a,i)=>{
+    let pre=null;
+    if(a.mode==='polar'){
+      const az0=num(a.az),D=num(a.dist);
+      if(okXY(ref.w)&&isFinite(az0)&&isFinite(D)){
+        const az=a.azU==='grad'?az0*0.9:az0;
+        let h=num(a.w.h);if(!isFinite(h)&&isFinite(num(a.e.h)))h=num(a.e.h)-d.h;
+        const p=GEO.polar(ref.w,az,D,h,S.cm,S.dist,S.north);pre={x:p.x,y:p.y};
+      }else warn.push((a.name||'Alternatif '+(i+1))+': açı ve mesafe girin.');
+    }
+    const r=resolveP(a,d,pre);r.name=a.name||('ALTERNATİF-'+(i+1));
+    if(!okXY(r.w)&&a.mode!=='polar')warn.push(r.name+': koordinat girin.');
+    if(!isFinite(r.w.h)&&!isFinite(r.e.h))warn.push(r.name+': yükseklik (h veya H) girilmedi.');
+    r.m=(okXY(ref.w)&&okXY(r.w))?GEO.measure(ref.w,r.w,S.cm,S.dist):null;
+    if(a.mode!=='polar')chkConsistency(a,ref,d,warn,r.name);
+    return r;
+  });
+  return {ref,d,alts,warn};
+}
+function chkConsistency(p,ref,d,warn,name){
+  const w={x:num(p.w.x),y:num(p.w.y)},e={x:num(p.e.x),y:num(p.e.y)};
+  if(okXY(w)&&okXY(e)&&isFinite(d.x)&&isFinite(d.y)){
+    const r=Math.hypot(e.x-w.x-d.x,e.y-w.y-d.y);
+    if(r>0.5)warn.push((name||'Check shot')+': girilen WGS84 ve ED50 koordinatları kuyu noktasındaki datum farkıyla uyuşmuyor ('+r.toFixed(2)+' m). Kontrol edin.');
+  }
+}
+
+/* ================= Etiket yerleştirme (çakışma önleme) ================= */
+function rectHit(a,b){return a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;}
+function segHit(r,s){ // Liang-Barsky
+  let t0=0,t1=1;const dx=s[2]-s[0],dy=s[3]-s[1];
+  const P=[-dx,dx,-dy,dy],Q=[s[0]-r.x,r.x+r.w-s[0],s[1]-r.y,r.y+r.h-s[1]];
+  for(let i=0;i<4;i++){if(P[i]===0){if(Q[i]<0)return false;}else{const t=Q[i]/P[i];if(P[i]<0){if(t>t1)return false;if(t>t0)t0=t;}else{if(t<t0)return false;if(t<t1)t1=t;}}}
+  return true;
+}
+/* döndürülmüş etiketi eksen boyunca küçük karelerle temsil et */
+function boxes(cx,cy,w,h,ang){const n=Math.max(1,Math.ceil(w/h)),c=Math.cos(ang*Math.PI/180),s=Math.sin(ang*Math.PI/180),out=[];
+  for(let i=0;i<n;i++){const t=-w/2+h/2+(n>1?i*(w-h)/(n-1):w/2-h/2);out.push({x:cx+c*t-h*0.45,y:cy+s*t-h*0.45,w:h*0.9,h:h*0.9});}return out;}
+function score(r,obs,skip,bounds){
+  let s=0;obs.rects.forEach(o=>{if(rectHit(r,o))s+=10;});
+  obs.segs.forEach((g,i)=>{if(i!==skip&&segHit(r,g))s+=6;});
+  if(bounds&&(r.x<bounds.x||r.y<bounds.y||r.x+r.w>bounds.x+bounds.w||r.y+r.h>bounds.y+bounds.h))s+=4;
+  return s;
+}
+
+/* ================= Check Shot çizimi ================= */
+function svgCS(R){
+  const W=680,H=640,cx=340,cy=330,Ln=235,Ls=215,red='#ff1a1a';
+  const C=S.cs,m=R.m,az=m?(S.north==='true'?m.azTrue:m.azGrid):147;
+  const rad=az*Math.PI/180,ux=Math.sin(rad),uy=-Math.cos(rad);
+  const ex=cx+ux*Ls,ey=cy+uy*Ls;
+  let o=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="font-family:'DejaVu Sans',Verdana,Arial,sans-serif">`;
+  // kuzey
+  o+=`<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy-Ln+4}" stroke="#000" stroke-width="2.2"/>`;
+  o+=`<path d="M${cx} ${cy-Ln-14} L${cx-6} ${cy-Ln+6} L${cx} ${cy-Ln+1} L${cx+6} ${cy-Ln+6}Z" fill="#000"/>`;
+  o+=`<text x="${cx+16}" y="${cy-Ln+4}" font-size="25" fill="#000">N</text>`;
+  if(!m){o+=`<text x="${W/2}" y="${H/2+60}" text-anchor="middle" font-size="18" fill="#999">Koordinatları girin</text></svg>`;return o;}
+  // açı dilimi
+  const r=26,large=az>180?1:0;
+  o+=`<path d="M${cx} ${cy} L${cx} ${cy-r} A${r} ${r} 0 ${large} 1 ${(cx+ux*r).toFixed(2)} ${(cy+uy*r).toFixed(2)}Z" fill="${red}"/>`;
+  o+=`<line x1="${cx}" y1="${cy}" x2="${ex.toFixed(2)}" y2="${ey.toFixed(2)}" stroke="#000" stroke-width="2.4"/>`;
+  o+=`<circle cx="${cx}" cy="${cy}" r="6.5" fill="#000"/><circle cx="${ex.toFixed(2)}" cy="${ey.toFixed(2)}" r="6.5" fill="#000"/>`;
+  // kuyu etiketi: açı diliminin ortasına (dilim çok darsa en geniş boşluğa)
+  const th=az<55?az+(360-az)/2:az/2;
+  const deg=fmt(az,C.dec.a,false),grad=fmt(az/0.9,C.dec.a,false);
+  const lines=[C.well.name,grad+' grad',deg+' derece'];
+  const fs=22,lh=26,tr=th*Math.PI/180,lx=cx+Math.sin(tr)*44,ly=cy-Math.cos(tr)*44;
+  const anc=Math.sin(tr)>0.25?'start':Math.sin(tr)<-0.25?'end':'middle';
+  const blockH=lh*lines.length;let ty=ly-blockH/2+fs*0.8;
+  if(Math.cos(tr)>0.5)ty=ly-blockH+fs*0.7;else if(Math.cos(tr)<-0.5)ty=ly+fs*0.8;
+  o+=`<text font-size="${fs}" fill="${red}" text-anchor="${anc}">`+lines.map((t,i)=>`<tspan x="${lx.toFixed(1)}" y="${(ty+i*lh).toFixed(1)}">${esc(t)}</tspan>`).join('')+`</text>`;
+  // mesafe etiketi (dilimin karşı tarafına)
+  let nx=-uy,ny=ux;if(nx*0+ny*-1>0){nx=-nx;ny=-ny;}
+  if(Math.abs(uy)>0.999){nx=-1;ny=0;}
+  const mx=cx+ux*Ls*0.5+nx*16,my=cy+uy*Ls*0.5+ny*16;
+  const dtxt=fmt(m.dist,C.dec.d,false)+' m';
+  o+=`<text x="${mx.toFixed(1)}" y="${(my+7).toFixed(1)}" font-size="21" fill="#000" text-anchor="${nx<-0.2?'end':nx>0.2?'start':'middle'}">${esc(dtxt)}</text>`;
+  // check shot etiketi
+  const words=String(C.shot.name||'').split(/\s+/);const sl=[];let cur='';
+  words.forEach(w=>{if((cur+' '+w).trim().length>11&&cur){sl.push(cur);cur=w;}else cur=(cur+' '+w).trim();});if(cur)sl.push(cur);
+  const sx=ex+ux*16+(Math.abs(ux)<0.3?18:0),sy=ey+uy*16;
+  const sa=ux>-0.3?'start':'end';const sh=sl.length*26;
+  let sty=sy-sh/2+18;if(uy<-0.6)sty=sy-sh+14;else if(uy>0.6)sty=sy-sh/2+8;
+  o+=`<text font-size="22" fill="${red}" text-anchor="${sa}">`+sl.map((t,i)=>`<tspan x="${sx.toFixed(1)}" y="${(sty+i*26).toFixed(1)}" ${sl.length>1&&sa==='start'?'':''}>${esc(t)}</tspan>`).join('')+`</text>`;
+  return o+'</svg>';
+}
+
+function signHTML(sg){
+  if(!sg||!sg.show)return '';
+  return `<div class="sign"><div>${esc(sg.l)}<div class="ln">${esc(sg.ln)||'&nbsp;'}</div></div><div>${esc(sg.r)}<div class="ln">${esc(sg.rn)||'&nbsp;'}</div></div></div>`;
+}
+
+function pageCS(R){
+  const C=S.cs,dx=C.dec.xy,dh=C.dec.h,g=C.group;
+  const title=String(C.title||'').replace('{AD}',C.well.name);
+  const rows=(k)=>[[C.well.name,R.ref],[C.shot.name,R.shot]].map(([n,p])=>`<tr><td class="nm">${esc(n)}</td><td>${fmt(p[k].x,dx,g)}</td><td>${fmt(p[k].y,dx,g)}</td><td>${fmt(p[k].h,dh,false)}</td></tr>`).join('');
+  return `<div class="page cs">
+    <div class="ttl">${esc(title)}</div>
+    <div class="fig">${svgCS(R)}</div>
+    <div class="tcap">UTM WGS84 6 Derece (Elipsoid)</div>
+    <table><thead><tr><th>Nokta Adı</th><th>X (m)</th><th>Y(m)</th><th>h(elipsoid)</th></tr></thead><tbody>${rows('w')}</tbody></table>
+    <div class="tcap" style="margin-top:4mm">UTM ED50 6 Derece (Ortometrik)</div>
+    <table><thead><tr><th>Nokta Adı</th><th>X (m)</th><th>Y(m)</th><th>H(ortometrik)</th></tr></thead><tbody>${rows('e')}</tbody></table>
+    ${signHTML(C.sign)}
+  </div>`;
+}
+
+/* ================= Kaydırma çizimi ================= */
+function svgKD(R){
+  const K=S.kd,n=R.alts.length;
+  const W=1000,H=Math.max(520,740-34*Math.max(0,n-4)),mxL=165,mxR=165,myT=70,myB=70;
+  const pts=[{name:K.well.name,p:R.ref.w,ref:true}].concat(R.alts.map(a=>({name:a.name,p:a.w,m:a.m}))).filter(q=>okXY(q.p));
+  let o=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  if(!pts.length||!pts[0].ref)return o+`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="20" fill="#999">Koordinatları girin</text></svg>`;
+  let minE=Infinity,maxE=-Infinity,minN=Infinity,maxN=-Infinity;
+  pts.forEach(q=>{minE=Math.min(minE,q.p.y);maxE=Math.max(maxE,q.p.y);minN=Math.min(minN,q.p.x);maxN=Math.max(maxN,q.p.x);});
+  const dE=Math.max(maxE-minE,1e-6),dN=Math.max(maxN-minN,1e-6);
+  let sc=Math.min((W-mxL-mxR)/dE,(H-myT-myB)/dN);if(!isFinite(sc)||sc>50)sc=Math.min(50,isFinite(sc)?sc:50);
+  const cxw=(minE+maxE)/2,cyw=(minN+maxN)/2;
+  pts.forEach(q=>{q.X=W/2+(q.p.y-cxw)*sc;q.Y=H/2-(q.p.x-cyw)*sc;});
+  const P0=pts[0],alts=pts.slice(1),blue='#6aa7c9',redT='#c8231b';
+  const obs={rects:[],segs:[]};
+  alts.forEach(q=>obs.segs.push([P0.X,P0.Y,q.X,q.Y]));
+  pts.forEach(q=>obs.rects.push({x:q.X-12,y:q.Y-12,w:24,h:24}));
+  // kuzey oku
+  if(K.north){const nx=W-40,ny=40;o+=`<g><path d="M${nx} ${ny} l-9 26 l9 -7 l9 7z" fill="#333"/><text x="${nx}" y="${ny-6}" text-anchor="middle" font-size="20" fill="#333">N</text></g>`;obs.rects.push({x:nx-20,y:ny-28,w:40,h:60});}
+  // çizgiler
+  alts.forEach(q=>{o+=`<line x1="${P0.X.toFixed(1)}" y1="${P0.Y.toFixed(1)}" x2="${q.X.toFixed(1)}" y2="${q.Y.toFixed(1)}" stroke="${blue}" stroke-width="1.5"/>`;});
+  // semboller
+  pts.forEach(q=>{const s=10;o+=`<g stroke="${blue}" stroke-width="1.4" fill="none"><rect x="${(q.X-s).toFixed(1)}" y="${(q.Y-s).toFixed(1)}" width="${2*s}" height="${2*s}"/><path d="M${(q.X-s).toFixed(1)} ${(q.Y-s).toFixed(1)}L${(q.X+s).toFixed(1)} ${(q.Y+s).toFixed(1)}M${(q.X+s).toFixed(1)} ${(q.Y-s).toFixed(1)}L${(q.X-s).toFixed(1)} ${(q.Y+s).toFixed(1)}"/></g>`;});
+  const bounds={x:4,y:4,w:W-8,h:H-8};
+  // nokta adları
+  const fsN=24;
+  const nameL=[];
+  // önce asıl kuyu, sonra alternatifler
+  pts.forEach((q,qi)=>{
+    const w=tw(q.name,fsN),h=fsN;
+    let ax=0,ay=0;
+    if(q.ref){alts.forEach(a=>{ax+=a.X-q.X;ay+=a.Y-q.Y;});ax=-ax;ay=-ay;}else{ax=q.X-P0.X;ay=q.Y-P0.Y;}
+    const L=Math.hypot(ax,ay)||1;ax/=L;ay/=L;
+    const cands=[];
+    for(let k=0;k<16;k++){const t=k*Math.PI/8,dx=Math.cos(t),dy=Math.sin(t);
+      const rx=q.X+dx*20+(dx>0.3?0:dx<-0.3?-w:-w/2),ry=q.Y+dy*24+(dy>0.3?0:dy<-0.3?-h:-h/2);
+      const pref=1-(dx*ax+dy*ay); // tercih: dışa doğru
+      cands.push({x:rx,y:ry,w,h,pref});}
+    let best=null,bs=Infinity;
+    cands.forEach(c=>{const s=score(c,obs,-1,bounds)+c.pref*1.2+(Math.abs(c.y+h/2-q.Y)<4?0:0.3);if(s<bs){bs=s;best=c;}});
+    obs.rects.push(best);
+    nameL.push(`<text x="${best.x.toFixed(1)}" y="${(best.y+h*0.82).toFixed(1)}" font-size="${fsN}" fill="#111">${esc(q.name)}</text>`);
+  });
+  // mesafe etiketleri (çizgi boyunca döndürülmüş)
+  const fsD=20,distL=[];
+  alts.forEach((q,i)=>{
+    if(!q.m)return;
+    let txt=fmt(q.m.dist,K.dec.d,false)+' m';
+    if(K.showAz)txt+='  ('+fmt(S.north==='true'?q.m.azTrue:q.m.azGrid,2,false)+'°)';
+    const w=tw(txt,fsD),h=fsD;
+    const vx=q.X-P0.X,vy=q.Y-P0.Y,len=Math.hypot(vx,vy)||1,ux=vx/len,uy=vy/len;
+    const short=len<=w+40;
+    let ang=Math.atan2(uy,ux)*180/Math.PI;if(ang>90||ang<-90)ang+=180;if(short)ang=0;
+    // metin normalinin yukarı tarafı
+    let nx=uy,ny=-ux;if(ny>0||(ny===0&&nx<0)){nx=-nx;ny=-ny;}
+    const cands=[];
+    if(len>w+40){[0.5,0.42,0.58,0.34,0.66,0.27,0.73].forEach((t,k)=>{[1,-1].forEach((sd,j)=>cands.push({t,sd,pen:k*0.15+j*0.5}));});}
+    else{[22,36,52,70].forEach((rd,k)=>{for(let j=0;j<16;j++){const t=j*Math.PI/8;cands.push({rx:Math.cos(t)*(rd+w/2*Math.abs(Math.cos(t))),ry:Math.sin(t)*(rd+h/2*Math.abs(Math.sin(t))),pen:k*0.5+(Math.sin(t)>0.3?0.2:0)});}});}
+    let best=null,bs=Infinity;
+    cands.forEach(c=>{
+      let cxp,cyp;
+      if(c.rx!=null){cxp=(P0.X+q.X)/2+c.rx;cyp=(P0.Y+q.Y)/2+c.ry;} // kısa çizgi: yatay, boş yere
+      else{cxp=P0.X+vx*c.t+nx*c.sd*(h*0.75);cyp=P0.Y+vy*c.t+ny*c.sd*(h*0.75);}
+      const bx=boxes(cxp,cyp,w+4,h,ang);
+      const s=bx.reduce((t,r)=>t+score(r,obs,short?-1:i,bounds),0)+c.pen;
+      if(s<bs){bs=s;best={cx:cxp,cy:cyp,bx};}
+    });
+    best.bx.forEach(r=>obs.rects.push(r));
+    distL.push(`<text x="${best.cx.toFixed(1)}" y="${best.cy.toFixed(1)}" font-size="${fsD}" fill="${redT}" text-anchor="middle" dominant-baseline="central" transform="rotate(${ang.toFixed(2)} ${best.cx.toFixed(1)} ${best.cy.toFixed(1)})">${esc(txt)}</text>`);
+  });
+  return o+distL.join('')+nameL.join('')+'</svg>';
+}
+
+function pageKD(R){
+  const K=S.kd,dx=K.dec.xy,dh=K.dec.h,g=K.group;
+  const all=[[K.well.name,R.ref]].concat(R.alts.map(a=>[a.name,a]));
+  const rows=k=>all.map(([n,p])=>`<tr><td>${esc(n)}</td><td>${fmt(p[k].y,dx,g)}</td><td>${fmt(p[k].x,dx,g)}</td><td>${fmt(p[k].h,dh,false)}</td></tr>`).join('');
+  const tbl=k=>`<table><colgroup><col style="width:28%"><col style="width:26%"><col style="width:26%"><col style="width:20%"></colgroup><thead><tr><th>Nokta&nbsp;&nbsp;&nbsp;&nbsp;No</th><th>Y</th><th>X</th><th>Z</th></tr></thead><tbody>${rows(k)}</tbody></table>`;
+  return `<div class="page kd">
+    <h2 class="ttl">${esc(up(K.well.name))} KAYDIRMA KROKİSİ</h2>
+    <div class="info">İL: ${esc(up(K.il))}<br>İLÇE: ${esc(up(K.ilce))}<br>KÖY:${esc(up(K.koy))}</div>
+    <div class="fig">${svgKD(R)}</div>
+    <div class="tcap">UTM WGS84 6° ( DOM ${S.cm}°)</div>${tbl('w')}
+    <div class="tcap" style="margin-top:4mm">UTM ED50 6° ( DOM ${S.cm}°)</div>${tbl('e')}
+    ${signHTML(K.sign)}
+  </div>`;
+}
+
+/* ================= Uydu görüntüsü sayfası (Google Earth benzeri yönlendirme) ================= */
+const MMPX=3.7795275591;
+function wpx(lat,lon,z){const s=256*Math.pow(2,z),r=lat*Math.PI/180;return {x:(lon+180)/360*s,y:(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*s};}
+function satPage(title,pts,lines,tableRows,zKey){
+  const MW=Math.round(190*MMPX),MH=Math.round(185*MMPX);
+  const ll=pts.map(q=>Object.assign({},q,GEO.utmInv(q.p.y,q.p.x,S.cm)));
+  let z=18;
+  for(;z>2;z--){const ps=ll.map(q=>wpx(q.lat,q.lon,z));const xs=ps.map(p=>p.x),ys=ps.map(p=>p.y);
+    if(Math.max(...xs)-Math.min(...xs)<=MW*0.62&&Math.max(...ys)-Math.min(...ys)<=MH*0.62)break;}
+  z=Math.max(3,Math.min(19,z+(S.satZ[zKey]||0)));
+  const ps=ll.map(q=>wpx(q.lat,q.lon,z));
+  const cx=(Math.min(...ps.map(p=>p.x))+Math.max(...ps.map(p=>p.x)))/2,cy=(Math.min(...ps.map(p=>p.y))+Math.max(...ps.map(p=>p.y)))/2;
+  const x0=cx-MW/2,y0=cy-MH/2;
+  // yüksek çözünürlük için bir üst seviye karo, yarı boyutta
+  const tz=Math.min(z+1,19),ts=256*Math.pow(2,z-tz),ntz=Math.pow(2,tz);
+  let imgs='';
+  for(let ty=Math.floor(y0/ts);ty*ts<y0+MH;ty++)for(let tx=Math.floor(x0/ts);tx*ts<x0+MW;tx++){
+    if(ty<0||ty>=ntz)continue;const wx=((tx%ntz)+ntz)%ntz;
+    imgs+=`<img alt="" crossorigin="anonymous" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${tz}/${ty}/${wx}" style="left:${(tx*ts-x0).toFixed(2)}px;top:${(ty*ts-y0).toFixed(2)}px;width:${ts}px;height:${ts}px">`;
+  }
+  const P=ps.map(p=>({x:p.x-x0,y:p.y-y0}));
+  let sv=`<svg viewBox="0 0 ${MW} ${MH}" xmlns="http://www.w3.org/2000/svg" style="font-family:Arial,sans-serif">`;
+  const halo='paint-order="stroke" stroke="#000" stroke-width="3.2" stroke-linejoin="round"';
+  lines.forEach(l=>{const a=P[l.i],b=P[l.j];sv+=`<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#ffeb00" stroke-width="2.6"/>`;});
+  lines.forEach(l=>{const a=P[l.i],b=P[l.j];const len=Math.hypot(b.x-a.x,b.y-a.y);if(len<70)return;let ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;if(ang>90||ang<-90)ang+=180;
+    const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;sv+=`<text x="${mx.toFixed(1)}" y="${my.toFixed(1)}" dy="-6" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff" ${halo} transform="rotate(${ang.toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)})">${esc(l.label)}</text>`;});
+  const ob={rects:P.map(p=>({x:p.x-11,y:p.y-32,w:22,h:32})),segs:lines.map(l=>[P[l.i].x,P[l.i].y,P[l.j].x,P[l.j].y])};
+  let lab='';
+  P.forEach((p,k)=>{const q=ll[k],col=q.ref?'#e53935':'#1e6fe0';
+    sv+=`<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})"><path d="M0 0 C-3 -9 -10 -13 -10 -21 A10 10 0 1 1 10 -21 C10 -13 3 -9 0 0Z" fill="${col}" stroke="#fff" stroke-width="1.4"/><circle cy="-21" r="3.6" fill="#fff"/></g>`;
+    const w=tw(q.name,14,true),h=15;
+    const cs=[[13,-30],[-13-w,-30],[13,-8],[-13-w,-8],[-w/2,-50],[-w/2,6],[13,8],[-13-w,8],[13,-52],[-13-w,-52]];
+    let best=null,bs=Infinity;cs.forEach(([dx,dy],i)=>{const r={x:p.x+dx,y:p.y+dy,w,h};const sc=score(r,ob,-1,{x:2,y:2,w:MW-4,h:MH-4})+i*0.1;if(sc<bs){bs=sc;best=r;}});
+    ob.rects.push(best);
+    lab+=`<text x="${best.x.toFixed(1)}" y="${(best.y+12).toFixed(1)}" font-size="14" font-weight="bold" fill="#fff" ${halo}>${esc(q.name)}</text>`;});
+  sv+=lab;
+  // kuzey + ölçek
+  const mpp=156543.03392*Math.cos(ll[0].lat*Math.PI/180)/Math.pow(2,z);
+  let sl=Math.pow(10,Math.floor(Math.log10(mpp*140)));[5,2,1].some(f=>{if(f*sl/mpp<=170){sl*=f;return true;}});
+  const sp=sl/mpp;
+  sv+=`<g transform="translate(${MW-34} 20)"><circle cx="0" cy="18" r="17" fill="rgba(0,0,0,.45)"/><path d="M0 4 l-7 19 l7 -5 l7 5z" fill="#fff"/><text x="0" y="31" font-size="9" text-anchor="middle" fill="#fff" font-weight="bold">N</text></g>`;
+  sv+=`<g transform="translate(16 ${MH-26})"><rect x="-6" y="-16" width="${sp+60}" height="28" fill="rgba(0,0,0,.45)" rx="3"/><path d="M0 0 v6 h${sp.toFixed(1)} v-6" stroke="#fff" stroke-width="2" fill="none"/><text x="${(sp+8).toFixed(1)}" y="7" font-size="12" fill="#fff">${sl>=1000?sl/1000+' km':sl+' m'}</text></g>`;
+  sv+='</svg>';
+  const tb=tableRows.length?`<table><thead><tr><th>Nokta</th><th>Mesafe (m)</th><th>Açı (derece)</th><th>Açı (grad)</th><th>Enlem</th><th>Boylam</th></tr></thead><tbody>${tableRows.join('')}</tbody></table>`:'';
+  return `<div class="page sat"><h2 class="ttl">${esc(title)}</h2>
+    <div class="map" data-sat="1" title="Tıkla: yakınlaştır · Sağ tık / Shift+tık: uzaklaştır">${imgs}${sv}<div class="att">Görüntü: Esri, Maxar, Earthstar Geographics</div></div><p class="nt noprint" style="text-align:center">Önizlemede haritaya tıklayarak yakınlaştırın, sağ tıklayarak uzaklaştırın.</p>
+    ${tb}<div class="nt">Açılar ${S.north==='true'?'coğrafi (gerçek) kuzeye':'grid (UTM) kuzeyine'} göre, saat yönünde; mesafeler ${distName()}. Koordinat sistemi: WGS84 UTM, DOM ${S.cm}°.</div></div>`;
+}
+const distName=()=>S.dist==='grid'?'UTM grid (plan) mesafesidir':S.dist==='ell'?'elipsoid (jeodezik) mesafesidir':'arazi (yer) mesafesidir — elipsoid mesafesi ortalama yüksekliğe indirgenmiştir';
+function dms(v,pos,neg){const s=v<0?neg:pos;v=Math.abs(v);const d=Math.floor(v),mf=(v-d)*60,m=Math.floor(mf),sc=(mf-m)*60;return `${d}°${String(m).padStart(2,'0')}'${sc.toFixed(2).padStart(5,'0')}" ${s}`;}
+function satRow(name,ref,p,m,dec){const g=GEO.utmInv(p.y,p.x,S.cm);const az=m?(S.north==='true'?m.azTrue:m.azGrid):NaN;
+  return `<tr><td>${esc(name)}</td><td>${m?fmt(m.dist,dec,false):'—'}</td><td>${m?fmt(az,2,false):'—'}</td><td>${m?fmt(az/0.9,2,false):'—'}</td><td>${dms(g.lat,'K','G')}</td><td>${dms(g.lon,'D','B')}</td></tr>`;}
+
+/* ================= KML ================= */
+function kml(){
+  const isCS=S.tab==='cs',R=isCS?computeCS():computeKD();
+  const pts=[],lines=[];
+  if(isCS){if(!okXY(R.ref.w)||!okXY(R.shot.w))return null;pts.push({name:S.cs.well.name,p:R.ref.w,ref:1},{name:S.cs.shot.name,p:R.shot.w});lines.push({j:1,m:R.m});}
+  else{if(!okXY(R.ref.w))return null;pts.push({name:S.kd.well.name,p:R.ref.w,ref:1});R.alts.forEach(a=>{if(okXY(a.w)){pts.push({name:a.name,p:a.w});lines.push({j:pts.length-1,m:a.m});}});}
+  const dec=isCS?S.cs.dec.d:S.kd.dec.d;
+  const ll=pts.map(q=>GEO.utmInv(q.p.y,q.p.x,S.cm));
+  const c=(g)=>`${g.lon.toFixed(8)},${g.lat.toFixed(8)},0`;
+  let k=`<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${esc(pts[0].name)} ${isCS?'Check Shot':'Kaydırma'}</name>
+<Style id="ref"><IconStyle><scale>1.2</scale><Icon><href>http://maps.google.com/mapfiles/kml/paddle/red-circle.png</href></Icon><hotSpot x="32" y="1" xunits="pixels" yunits="pixels"/></IconStyle><LabelStyle><scale>1.1</scale></LabelStyle></Style>
+<Style id="alt"><IconStyle><scale>1.1</scale><Icon><href>http://maps.google.com/mapfiles/kml/paddle/blu-circle.png</href></Icon><hotSpot x="32" y="1" xunits="pixels" yunits="pixels"/></IconStyle><LabelStyle><scale>1.0</scale></LabelStyle></Style>
+<Style id="ln"><LineStyle><color>ff00ffff</color><width>3</width></LineStyle></Style>
+<Style id="lb"><IconStyle><scale>0</scale></IconStyle><LabelStyle><color>ff00ffff</color><scale>1.0</scale></LabelStyle></Style>
+`;
+  pts.forEach((q,i)=>{const p=q.p;k+=`<Placemark><name>${esc(q.name)}</name><styleUrl>#${q.ref?'ref':'alt'}</styleUrl><description>WGS84 UTM (DOM ${S.cm}) X=${p.x.toFixed(3)} Y=${p.y.toFixed(3)} h=${isFinite(p.h)?p.h.toFixed(3):'-'}</description><Point><coordinates>${c(ll[i])}</coordinates></Point></Placemark>\n`;});
+  lines.forEach(l=>{if(!l.m)return;const t=fmt(l.m.dist,dec,false)+' m';const a=ll[0],b=ll[l.j];
+    k+=`<Placemark><name>${esc(pts[0].name)} - ${esc(pts[l.j].name)}: ${t}</name><styleUrl>#ln</styleUrl><LineString><tessellate>1</tessellate><altitudeMode>clampToGround</altitudeMode><coordinates>${c(a)} ${c(b)}</coordinates></LineString></Placemark>\n`;
+    k+=`<Placemark><name>${t}</name><styleUrl>#lb</styleUrl><Point><coordinates>${((a.lon+b.lon)/2).toFixed(8)},${((a.lat+b.lat)/2).toFixed(8)},0</coordinates></Point></Placemark>\n`;});
+  return k+'</Document></kml>';
+}
+function download(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+const fileSafe=s=>String(s||'kroki').replace(/[\\/:*?"<>|]+/g,'_').trim();
+
+/* ================= Form ================= */
+function coordGrid(base,ref){
+  const H=(k)=>k==='w'?'h (elipsoid)':'H (ortometrik)';
+  const inp=(k,c)=>`<td><input inputmode="decimal" autocomplete="off" data-p="${base}.${k}.${c}" value="${esc(getP(S,base+'.'+k+'.'+c))}" aria-label="${k==='w'?'WGS84':'ED50'} ${c==='x'?'X':c==='y'?'Y':H(k)}"></td>`;
+  return `<table class="cg"><thead><tr><th></th><th>X (Kuzey)</th><th>Y (Doğu)</th><th>h / H</th></tr></thead><tbody>
+    <tr><td>WGS84<br><span class="small">elipsoid</span></td>${inp('w','x')}${inp('w','y')}${inp('w','h')}</tr>
+    <tr><td>ED50<br><span class="small">ortometrik</span></td>${inp('e','x')}${inp('e','y')}${inp('e','h')}</tr></tbody></table>
+    ${ref?'<p class="hint">Asıl kuyunun her iki datumdaki koordinatları girilmeli; aradaki fark (ΔX, ΔY, ΔH) diğer noktaların dönüşümünde kullanılır.</p>':'<p class="hint">Boş bırakılan datum otomatik hesaplanır (yeşil italik değerler).</p>'}`;
+}
+const txt=(p,label,ph)=>`<label class="f">${label}<input data-p="${p}" value="${esc(getP(S,p))}" ${ph?`placeholder="${esc(ph)}"`:''}></label>`;
+const sel=(p,label,opts)=>`<label class="f">${label}<select data-p="${p}" data-num="${typeof opts[0][0]==='number'?1:''}">${opts.map(([v,t])=>`<option value="${v}" ${getP(S,p)==v?'selected':''}>${t}</option>`).join('')}</select></label>`;
+const chk=(p,label)=>`<label class="chk"><input type="checkbox" data-p="${p}" ${getP(S,p)?'checked':''}>${label}</label>`;
+const decOpts=[[0,'0'],[1,'1'],[2,'2'],[3,'3'],[4,'4']];
+
+function commonFS(){
+  return `<fieldset><legend>Hesap ayarları</legend><div class="row">
+    ${sel('cm','DOM (dilim orta meridyeni)',[[27,'27°'],[33,'33°'],[39,'39°'],[45,'45°']])}
+    ${sel('dist','Mesafe türü',[['ground','Arazi (yer) mesafesi'],['ell','Elipsoid (Google Earth)'],['grid','UTM grid (plan)']])}
+    ${sel('north','Açı referansı',[['grid','Grid (UTM) kuzeyi'],['true','Coğrafi kuzey']])}
+  </div><p class="hint">Örnek PDF'lerdeki mesafeler arazi (yer) mesafesidir; açılar grid kuzeyine göre saat yönündedir.</p></fieldset>`;
+}
+function signFS(t){return `<fieldset><legend>İmza alanı</legend>${chk(t+'.sign.show','Sayfanın altında imza alanı göster')}
+  <div class="row">${txt(t+'.sign.l','Sol başlık')}${txt(t+'.sign.ln','Sol ad soyad')}</div><div class="row">${txt(t+'.sign.r','Sağ başlık')}${txt(t+'.sign.rn','Sağ ad soyad')}</div></fieldset>`;}
+
+function formCS(){
+  return `${commonFS()}
+  <fieldset><legend>Kuyu noktası</legend>${txt('cs.well.name','Kuyu adı')}${coordGrid('cs.well',true)}</fieldset>
+  <fieldset><legend>Check shot noktası</legend>${txt('cs.shot.name','Nokta adı')}${coordGrid('cs.shot',false)}</fieldset>
+  <fieldset><legend>Sayfa</legend>${txt('cs.title','Başlık ({AD} = kuyu adı)')}
+    <div class="row">${sel('cs.dec.xy','X,Y ondalık',decOpts)}${sel('cs.dec.h','Yükseklik ondalık',decOpts)}${sel('cs.dec.d','Mesafe ondalık',decOpts)}${sel('cs.dec.a','Açı ondalık',decOpts)}</div>
+    ${chk('cs.group','Koordinatlarda binlik boşluk (4 174 091.980)')}
+    ${chk('cs.sat','2. sayfa: uydu görüntüsü (yönlendirme)')}</fieldset>
+  ${signFS('cs')}
+  <fieldset><legend>Hesap sonuçları</legend><div id="res"></div></fieldset>
+  <div id="warns"></div>
+  <p class="small">Açılışta yüklenen değerler örnektir (Davuthan-1). <button class="btn" data-act="sample">Örneği yeniden yükle</button> <button class="btn" data-act="clear">Temizle</button></p>`;
+}
+function formKD(){
+  const K=S.kd;
+  const alts=K.alts.map((a,i)=>`<div class="alt">
+    <div class="hd"><input data-p="kd.alts.${i}.name" value="${esc(a.name)}" aria-label="Alternatif adı"><button class="del" data-act="del" data-i="${i}" title="Sil" aria-label="Sil">×</button></div>
+    <div class="seg" role="group"><button data-act="mode" data-i="${i}" data-m="xy" aria-pressed="${a.mode!=='polar'}">Koordinat ile</button><button data-act="mode" data-i="${i}" data-m="polar" aria-pressed="${a.mode==='polar'}">Açı + mesafe ile</button></div>
+    ${a.mode==='polar'?`<div class="row">${txt(`kd.alts.${i}.az`,'Açı (asıl kuyudan)')}${sel(`kd.alts.${i}.azU`,'Birim',[['deg','derece'],['grad','grad']])}${txt(`kd.alts.${i}.dist`,'Mesafe (m)')}</div>
+      <div class="row">${txt(`kd.alts.${i}.w.h`,'h WGS84 (elipsoid)')}${txt(`kd.alts.${i}.e.h`,'H ED50 (ortometrik)')}</div>
+      <p class="hint">Mesafe seçili mesafe türünde, açı seçili kuzey referansına göre yorumlanır.</p><div class="small" data-out="${i}"></div>`:coordGrid('kd.alts.'+i,false)}
+  </div>`).join('');
+  return `${commonFS()}
+  <fieldset><legend>Kuyu bilgileri</legend>${txt('kd.well.name','Kuyu adı')}
+    <div class="row">${txt('kd.il','İl')}${txt('kd.ilce','İlçe')}</div>${txt('kd.koy','Köy')}</fieldset>
+  <fieldset><legend>Asıl kuyu noktası (orijinal)</legend>${coordGrid('kd.well',true)}</fieldset>
+  <fieldset><legend>Alternatif noktalar</legend>${alts}<button class="btn add" data-act="add">+ Alternatif ekle</button></fieldset>
+  <fieldset><legend>Sayfa</legend>
+    <div class="row">${sel('kd.dec.xy','X,Y ondalık',decOpts)}${sel('kd.dec.h','Z ondalık',decOpts)}${sel('kd.dec.d','Mesafe ondalık',decOpts)}</div>
+    ${chk('kd.group','Koordinatlarda binlik boşluk')}${chk('kd.north','Krokide kuzey oku')}${chk('kd.showAz','Mesafe yanında açıyı da yaz')}
+    ${chk('kd.sat','2. sayfa: uydu görüntüsü (Google Earth gibi yönlendirme)')}</fieldset>
+  ${signFS('kd')}
+  <fieldset><legend>Hesap sonuçları</legend><div id="res"></div></fieldset>
+  <div id="warns"></div>
+  <p class="small">Açılışta yüklenen değerler örnektir (Gülaçan-15). <button class="btn" data-act="sample">Örneği yeniden yükle</button> <button class="btn" data-act="clear">Temizle</button></p>`;
+}
+
+function renderForm(){
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));
+  $('#form').innerHTML=S.tab==='cs'?formCS():formKD();
+  update();
+}
+
+/* ================= Güncelleme ================= */
+function setPH(base,r){
+  ['w','e'].forEach(k=>XYH.forEach(c=>{
+    const el=document.querySelector(`[data-p="${base}.${k}.${c}"]`);if(!el)return;
+    const comp=k==='w'?r.cw[c]:r.ce[c];
+    el.placeholder=comp&&isFinite(r[k][c])?r[k][c].toFixed(c==='h'?3:3):'';
+  }));
+}
+function update(){
+  const pages=[];let res='',warn=[];
+  if(S.tab==='cs'){
+    const R=computeCS();warn=R.warn;setPH('cs.shot',R.shot);
+    pages.push(pageCS(R));
+    if(R.m){const m=R.m,C=S.cs;
+      res=`<table class="res"><tbody>
+      <tr><td>Grid azimut</td><td>${fmt(m.azGrid,4)}° / ${fmt(m.azGrid/0.9,4)} grad</td></tr>
+      <tr><td>Coğrafi azimut</td><td>${fmt(m.azTrue,4)}° (γ = ${fmt(m.gamma,4)}°)</td></tr>
+      <tr><td>Arazi (yer) mesafesi</td><td>${fmt(m.ground,3)} m</td></tr>
+      <tr><td>Elipsoid mesafesi</td><td>${fmt(m.ell,3)} m</td></tr>
+      <tr><td>UTM grid mesafesi</td><td>${fmt(m.grid,3)} m</td></tr>
+      <tr><td>Datum farkı ED50−WGS84</td><td>ΔX ${fmt(R.d.x,3)} · ΔY ${fmt(R.d.y,3)} · ΔH ${fmt(R.d.h,3)}</td></tr>
+      </tbody></table>`;
+      if(C.sat)pages.push(satPage(C.well.name+' Check Shot – Uydu Görüntüsü',[{name:C.well.name,p:R.ref.w,ref:1},{name:C.shot.name,p:R.shot.w}],[{i:0,j:1,label:fmt(m.dist,C.dec.d,false)+' m'}],[satRow(C.shot.name,R.ref.w,R.shot.w,m,C.dec.d)],'cs'));
+    }
+  }else{
+    const R=computeKD(),K=S.kd;warn=R.warn;
+    R.alts.forEach((a,i)=>{setPH('kd.alts.'+i,a);const o=document.querySelector(`[data-out="${i}"]`);if(o)o.textContent=okXY(a.w)?`Hesaplanan WGS84: X ${fmt(a.w.x,3)}  Y ${fmt(a.w.y,3)}`:'';});
+    pages.push(pageKD(R));
+    res=`<table class="res"><thead><tr><th>Nokta</th><th>Mesafe (m)</th><th>Açı (°)</th><th>Açı (grad)</th></tr></thead><tbody>`+
+      R.alts.map(a=>{const az=a.m?(S.north==='true'?a.m.azTrue:a.m.azGrid):NaN;return `<tr><td>${esc(a.name)}</td><td>${a.m?fmt(a.m.dist,3):'—'}</td><td>${a.m?fmt(az,4):'—'}</td><td>${a.m?fmt(az/0.9,4):'—'}</td></tr>`;}).join('')+
+      `</tbody></table><p class="small">Datum farkı ED50−WGS84: ΔX ${fmt(R.d.x,3)} · ΔY ${fmt(R.d.y,3)} · ΔH ${fmt(R.d.h,3)}</p>`;
+    if(K.sat&&okXY(R.ref.w)){
+      const pts=[{name:K.well.name,p:R.ref.w,ref:1}],lines=[],rows=[];
+      R.alts.forEach(a=>{if(okXY(a.w)){pts.push({name:a.name,p:a.w});lines.push({i:0,j:pts.length-1,label:a.m?fmt(a.m.dist,K.dec.d,false)+' m':''});rows.push(satRow(a.name,R.ref.w,a.w,a.m,K.dec.d));}});
+      pages.push(satPage(up(K.well.name)+' KAYDIRMA KROKİSİ – UYDU GÖRÜNTÜSÜ',pts,lines,rows,'kd'));
+    }
+  }
+  $('#pages').innerHTML=pages.join('');
+  const r=$('#res');if(r)r.innerHTML=res||'<p class="small">Koordinatlar girildiğinde açı ve mesafeler burada görünür.</p>';
+  const w=$('#warns');if(w)w.innerHTML=warn.map(x=>`<p class="warn">⚠ ${esc(x)}</p>`).join('');
+  fit();
+}
+let tmr;const later=()=>{clearTimeout(tmr);tmr=setTimeout(()=>{save();update();},180);};
+
+/* ================= Önizleme ölçeği ================= */
+function fit(){
+  const pv=$('#preview'),pg=$('#pages');const pw=210*MMPX;
+  let z=S.view||0;const auto=Math.min(1,(pv.clientWidth-36)/pw);
+  pg.style.zoom=String(Math.max(0.25,auto*Math.pow(1.15,z)));
+}
+addEventListener('resize',fit);
+$('#zIn').onclick=()=>{S.view=(S.view||0)+1;fit();save();};
+$('#zOut').onclick=()=>{S.view=(S.view||0)-1;fit();save();};
+$('#zFit').onclick=()=>{S.view=0;fit();save();};
+
+/* ================= Olaylar ================= */
+$('#form').addEventListener('input',e=>{
+  const p=e.target.dataset.p;if(!p)return;
+  let v=e.target.type==='checkbox'?e.target.checked:e.target.value;
+  if(e.target.tagName==='SELECT'&&e.target.dataset.num)v=Number(v);
+  setP(S,p,v);
+  if(p==='cm'||p==='dist'||p==='north'||e.target.tagName==='SELECT'||e.target.type==='checkbox'){save();update();}else later();
+});
+$('#form').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const K=S.kd,i=+b.dataset.i;
+  switch(b.dataset.act){
+    case 'add':K.alts.push(Object.assign(blankP(),{name:'ALTERNATİF-'+(K.alts.length+1),mode:'xy',az:'',dist:'',azU:'deg'}));break;
+    case 'del':K.alts.splice(i,1);break;
+    case 'mode':K.alts[i].mode=b.dataset.m;break;
+    case 'sample':{const s=sample();S[S.tab]=s[S.tab];break;}
+    case 'clear':
+      if(S.tab==='cs'){const C=S.cs;C.well=Object.assign(blankP(),{name:''});C.shot=Object.assign(blankP(),{name:'Check Shot Çukuru'});}
+      else{K.well=Object.assign(blankP(),{name:''});K.il=K.ilce=K.koy='';K.alts=[Object.assign(blankP(),{name:'ALTERNATİF-1',mode:'xy',az:'',dist:'',azU:'deg'})];}
+      break;
+    default:return;
+  }
+  save();renderForm();
+});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;save();renderForm();});
+$('#btnPrint').onclick=async()=>{
+  const imgs=[...document.querySelectorAll('.map img')];
+  await Promise.race([Promise.all(imgs.map(im=>im.complete?1:new Promise(r=>{im.onload=im.onerror=r;}))),new Promise(r=>setTimeout(r,8000))]);
+  const t=document.title;
+  document.title=fileSafe(S.tab==='cs'?S.cs.well.name+' Check Shot Olcu Krokisi':S.kd.well.name+' Kaydirma Krokisi');
+  window.print();setTimeout(()=>document.title=t,1000);
+};
+$('#btnKml').onclick=()=>{const k=kml();if(!k){alert('Önce koordinatları girin.');return;}
+  download(fileSafe((S.tab==='cs'?S.cs.well.name+'_checkshot':S.kd.well.name+'_kaydirma'))+'.kml',k,'application/vnd.google-earth.kml+xml');};
+$('#btnSave').onclick=()=>download(fileSafe(S.tab==='cs'?S.cs.well.name:S.kd.well.name)+'_proje.json',JSON.stringify(S,null,1),'application/json');
+$('#fileOpen').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.cs||!d.kd)throw 0;S=Object.assign(sample(),d);save();renderForm();}catch(x){alert('Proje dosyası okunamadı.');}};r.readAsText(f);e.target.value='';};
+/* uydu yakınlaştırma: önizlemedeki haritaya tıkla (+), shift+tık (−) */
+$('#pages').addEventListener('click',e=>{const m=e.target.closest('.map');if(!m)return;S.satZ[S.tab]=(S.satZ[S.tab]||0)+(e.shiftKey?-1:1);save();update();});
+$('#pages').addEventListener('contextmenu',e=>{const m=e.target.closest('.map');if(!m)return;e.preventDefault();S.satZ[S.tab]=(S.satZ[S.tab]||0)-1;save();update();});
+$('#pages').addEventListener('error',e=>{if(e.target.tagName==='IMG'){e.target.style.visibility='hidden';const m=e.target.closest('.map');if(m&&!m.querySelector('.off')){m.insertAdjacentHTML('beforeend','<div class="off noprint">Uydu görüntüsü yüklenemedi — internet bağlantısı gerekli.</div>');}}},true);
+
+save();renderForm();
+}
+</script>
+</body>
+</html>
